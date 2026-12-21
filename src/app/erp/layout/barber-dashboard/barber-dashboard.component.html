@@ -1,6 +1,6 @@
 <div class="container-fluid px-3 py-2">
 
-  <!-- ══ FILTRO DE FECHAS (Compacto) ══ -->
+  <!-- ══ FILTRO DE FECHAS ══ -->
   <div class="card shadow-sm mb-2 filter-card">
     <div class="card-body p-2">
       <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -18,24 +18,68 @@
           </button>
         </div>
 
-<ng-container *ngIf="filterMode === 'range'">
-  <div class="d-flex align-items-center gap-1">
-    <input type="date" class="form-control form-control-sm date-input"
-      [min]="minDate" 
-      [max]="maxDate"
-      [(ngModel)]="startDate" />
-    <span class="text-muted x-small">a</span>
-    <input type="date" class="form-control form-control-sm date-input"
-      [min]="startDate || minDate" 
-      [max]="maxDate"
-      [(ngModel)]="endDate" />
-    <button type="button" class="btn btn-sm btn-dark px-2 py-0" style="height: 28px;" (click)="applyRangeFilter()"
-      [disabled]="!startDate || !endDate || startDate < minDate || endDate > maxDate || startDate > endDate">
-      Buscar
-    </button>
-  </div>
-</ng-container>
+        <ng-container *ngIf="filterMode === 'range'">
+          <div class="d-flex align-items-center gap-1">
+            <input type="date" class="form-control form-control-sm date-input"
+              [min]="minDate" [max]="maxDate" [(ngModel)]="startDate" />
+            <span class="text-muted x-small">a</span>
+            <input type="date" class="form-control form-control-sm date-input"
+              [min]="startDate || minDate" [max]="maxDate" [(ngModel)]="endDate" />
+            <button type="button" class="btn btn-sm btn-dark px-2 py-0" style="height: 28px;"
+              (click)="applyRangeFilter()"
+              [disabled]="!startDate || !endDate || startDate < minDate || endDate > maxDate || startDate > endDate">
+              Buscar
+            </button>
+          </div>
+        </ng-container>
 
+        <button type="button" class="help-btn ms-auto" (click)="showHelp = !showHelp"
+          [attr.aria-expanded]="showHelp">
+          <i class="bi" [ngClass]="showHelp ? 'bi-x-circle' : 'bi-question-circle'"></i>
+          {{ showHelp ? 'Cerrar ayuda' : '¿Qué significa cada valor?' }}
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ AYUDA ══ -->
+  <div class="card help-card shadow-sm mb-2" *ngIf="showHelp">
+    <div class="card-body p-3">
+      <p class="help-title mb-2">Cómo leer esta pantalla</p>
+
+      <dl class="help-list mb-3">
+        <div>
+          <dt><i class="bi bi-wallet2"></i>Tu comisión</dt>
+          <dd>Aquí se calcula la comisión de los <strong>productos</strong> que vendes: tu porcentaje sobre lo que pagó el cliente. La comisión de los servicios no se calcula en esta pantalla: se entrega aparte.</dd>
+        </div>
+        <div>
+          <dt><i class="bi bi-scissors"></i>Servicios</dt>
+          <dd>Los cortes y demás servicios que realizaste. Aparecen en la lista, pero su comisión se calcula y se entrega aparte.</dd>
+        </div>
+        <div>
+          <dt><i class="bi bi-bag"></i>Productos</dt>
+          <dd>Lo que vendiste además del servicio. Su comisión sí se calcula aquí.</dd>
+        </div>
+        <div>
+          <dt><i class="bi bi-tag"></i>Descuentos</dt>
+          <dd>Lo que se le rebajó al cliente (promociones, cortesías, etc.).</dd>
+        </div>
+        <div>
+          <dt><i class="bi bi-calculator"></i>Cobrado a clientes</dt>
+          <dd>Lo que los clientes realmente pagaron: el precio menos los descuentos, sumando servicios y productos.</dd>
+        </div>
+        <div>
+          <dt><i class="bi bi-percent"></i>Tu porcentaje</dt>
+          <dd>El % que te corresponde por cada producto. Puede ser uno especial para ese precio, uno tuyo para ese producto, o el general del producto.</dd>
+        </div>
+      </dl>
+
+      <div class="help-example">
+        <span class="help-example-title">Ejemplo</span>
+        Vendes un producto de <strong>$10</strong> con descuento de <strong>$2</strong> → el cliente paga <strong>$8</strong>.
+        Con un porcentaje de <strong>45%</strong>, tu comisión es <strong>$3.60</strong>.
+        Un corte de $10 se muestra igual, pero su comisión se calcula aparte.
       </div>
     </div>
   </div>
@@ -47,91 +91,260 @@
 
   <div *ngIf="!loading && isDataLoaded">
 
-    <!-- ══ KPIS (Mismo estilo que el componente anterior) ══ -->
+    <!-- ══ RESUMEN ══ -->
     <div class="row g-2 mb-2">
-      <div class="col-6 col-md-3">
-        <div class="card kpi-card border-0 shadow-sm h-100">
-          <div class="card-body p-2 d-flex flex-column justify-content-center">
-            <span class="text-muted small"><i class="bi bi-scissors me-1"></i>Cortes</span>
-            <h4 class="fw-bold mb-0 mt-1">{{ totals.totalCuts }}</h4>
+
+      <!-- Tarjeta protagonista: lo que gana el barbero -->
+      <div class="col-12 col-lg-5">
+        <div class="card earn-card border-0 shadow-sm h-100">
+          <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="earn-label"><i class="bi bi-wallet2 me-1"></i>Comisión por productos</span>
+                <div class="earn-sub">Solo productos. La comisión de los servicios se calcula aparte</div>
+              </div>
+              <span class="earn-rate" *ngIf="totals.totalCommissionBase > 0"
+                title="De cada $100 que pagaron los clientes por productos, esto es lo que te queda a ti">
+                Te queda el {{ effectiveRate | number:'1.0-1' }}% de lo cobrado en productos
+              </span>
+            </div>
+
+            <div class="earn-amount">${{ totals.totalCommission | number:'1.2-2' }}</div>
+
+            <!-- Cómo se reparte lo vendido en productos -->
+            <ng-container *ngIf="totals.products.gross > 0">
+              <div class="flow-title mt-3">Así se reparte lo vendido en productos</div>
+              <div class="flow-bar mt-1"
+                role="img"
+                [attr.aria-label]="'De $' + (totals.products.gross | number:'1.2-2') + ' en productos, ' + (totals.products.discount | number:'1.2-2') + ' fueron descuentos y ' + (totals.totalCommission | number:'1.2-2') + ' es tu comisión'">
+                <span class="flow-seg flow-commission"
+                  [style.width.%]="(totals.products.commission / totals.products.gross) * 100"></span>
+                <span class="flow-seg flow-rest"
+                  [style.width.%]="((totals.products.net - totals.products.commission) / totals.products.gross) * 100"></span>
+                <span class="flow-seg flow-discount"
+                  [style.width.%]="(totals.products.discount / totals.products.gross) * 100"></span>
+              </div>
+              <div class="flow-legend mt-2">
+                <span><i class="dot dot-commission"></i>Tu comisión</span>
+                <span><i class="dot dot-rest"></i>Para la barbería</span>
+                <span *ngIf="totals.products.discount > 0"><i class="dot dot-discount"></i>Descuentos</span>
+              </div>
+            </ng-container>
+
+            <div class="earn-foot mt-3" *ngIf="hasProducts">
+              <i class="bi bi-bag me-1"></i>
+              Ganas ${{ avgCommission | number:'1.2-2' }} en promedio por producto vendido
+            </div>
+            <div class="earn-foot mt-3" *ngIf="!hasProducts">
+              <i class="bi bi-info-circle me-1"></i>
+              No vendiste productos en este período. La comisión de los servicios se calcula aparte.
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="col-6 col-md-3">
-        <div class="card kpi-card border-0 shadow-sm h-100">
-          <div class="card-body p-2 d-flex flex-column justify-content-center">
-            <span class="text-muted small"><i class="bi bi-cash-stack me-1"></i>Bruto</span>
-            <h4 class="fw-bold mb-0 mt-1">${{ totals.totalGross | number:'1.2-2' }}</h4>
+      <!-- KPIs secundarios -->
+      <div class="col-12 col-lg-7">
+        <div class="row g-2 h-100">
+          <div class="col-6">
+            <div class="card kpi-card border-0 shadow-sm h-100">
+              <div class="card-body p-2 d-flex flex-column justify-content-center">
+                <span class="text-muted small"><i class="bi bi-scissors me-1"></i>Servicios</span>
+                <h4 class="fw-bold mb-0 mt-1">{{ totals.totalServices }}</h4>
+                <span class="kpi-hint">Cortes y servicios realizados (comisión aparte)</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="col-6 col-md-3">
-        <div class="card kpi-card border-0 shadow-sm h-100">
-          <div class="card-body p-2 d-flex flex-column justify-content-center">
-            <span class="text-muted small"><i class="bi bi-tag me-1"></i>Descuentos</span>
-            <h4 class="fw-bold mb-0 mt-1 text-danger">-${{ totals.totalDiscount | number:'1.2-2' }}</h4>
+          <div class="col-6">
+            <div class="card kpi-card kpi-ok border-0 shadow-sm h-100">
+              <div class="card-body p-2 d-flex flex-column justify-content-center">
+                <span class="text-muted small"><i class="bi bi-bag me-1"></i>Productos vendidos</span>
+                <h4 class="fw-bold mb-0 mt-1">{{ totals.totalProducts }}</h4>
+                <span class="kpi-hint">Su comisión se calcula aquí</span>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="col-6 col-md-3">
-        <div class="card kpi-card border-0 shadow-sm h-100">
-          <div class="card-body p-2 d-flex flex-column justify-content-center">
-            <span class="text-muted small"><i class="bi bi-calculator me-1"></i>Neto</span>
-            <h4 class="fw-bold mb-0 mt-1">${{ totals.totalNet | number:'1.2-2' }}</h4>
+          <div class="col-6">
+            <div class="card kpi-card kpi-warn border-0 shadow-sm h-100">
+              <div class="card-body p-2 d-flex flex-column justify-content-center">
+                <span class="text-muted small"><i class="bi bi-tag me-1"></i>Descuentos</span>
+                <h4 class="fw-bold mb-0 mt-1 text-danger">-${{ totals.totalDiscount | number:'1.2-2' }}</h4>
+                <span class="kpi-hint">Rebajas que se dieron a clientes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-6">
+            <div class="card kpi-card border-0 shadow-sm h-100">
+              <div class="card-body p-2 d-flex flex-column justify-content-center">
+                <span class="text-muted small"><i class="bi bi-calculator me-1"></i>Cobrado a clientes</span>
+                <h4 class="fw-bold mb-0 mt-1">${{ totals.totalNet | number:'1.2-2' }}</h4>
+                <span class="kpi-hint">Servicios y productos, menos descuentos</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ══ DETALLE DE CORTES (Formato Fila Inline) ══ -->
+    <!-- ══ DETALLE ══ -->
     <div class="card shadow-sm">
       <div class="card-body p-2">
-        <p class="text-muted small mb-2 fw-semibold">
-          <i class="bi bi-list-ul me-1"></i>Detalle de cortes
-        </p>
 
-        <div class="cuts-list" *ngIf="cuts.length; else noCuts">
-          <div class="cut-row py-1 px-2" *ngFor="let c of cuts">
-
-            <!-- Fila principal -->
-            <div class="d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="cut-number">#{{ c.saleNumber }}</span>
-                <span class="cut-client text-truncate">{{ c.client || 'Sin cliente' }}</span>
-                <span class="cut-time">{{ c.saleDate | date:'HH:mm':'UTC' }}</span>
-                <span class="payment-method">
-                  <i class="bi me-1" [ngClass]="getPaymentIcon(c.paymentMethod)"></i>
-                  {{ c.paymentMethod }}
-                </span>
-              </div>
-
-              <div class="d-flex align-items-center gap-2 ms-2">
-                <span class="cut-service text-muted text-truncate">{{ c.service }}</span>
-                <span [ngClass]="c.hadDiscount ? 'cut-price-gross' : 'cut-price'">
-                  ${{ c.grossPrice | number:'1.2-2' }}
-                </span>
-                <span class="cut-net" *ngIf="c.hadDiscount">Neto ${{ c.netPrice | number:'1.2-2' }}</span>
-              </div>
-            </div>
-
-            <!-- Fila secundaria: Descuento (si existe) -->
-            <div class="d-flex align-items-center mt-1" *ngIf="c.hadDiscount">
-              <div class="discount-tag">
-                <i class="bi bi-tag me-1"></i>
-                {{ c.discountInfo?.name }}
-                ({{ c.discountInfo?.type === 'PERCENTAGE' ? c.discountInfo?.value + '%' : '$' + c.discountInfo?.value }})
-                <strong class="text-danger ms-1">-${{ c.discountAmount | number:'1.2-2' }}</strong>
-              </div>
-            </div>
-
-          </div>
+        <!-- Pestañas -->
+        <div class="view-tabs mb-2" role="tablist">
+          <button type="button" role="tab" class="view-tab"
+            [class.active]="activeTab === 'cuts'"
+            [attr.aria-selected]="activeTab === 'cuts'"
+            (click)="activeTab = 'cuts'">
+            <i class="bi bi-list-ul me-1"></i>Detalle
+            <span class="tab-count">{{ totals.totalCuts }}</span>
+          </button>
+          <button type="button" role="tab" class="view-tab"
+            [class.active]="activeTab === 'services'"
+            [attr.aria-selected]="activeTab === 'services'"
+            (click)="activeTab = 'services'">
+            <i class="bi bi-bar-chart-line me-1"></i>Resumen
+            <span class="tab-count">{{ byService.length }}</span>
+          </button>
         </div>
 
+        <p class="tab-hint" *ngIf="activeTab === 'cuts'">Cada servicio o producto con lo que pagó el cliente. En los productos ves además lo que ganaste.</p>
+        <p class="tab-hint" *ngIf="activeTab === 'services'">Lo que hiciste o vendiste de cada servicio y producto. La comisión de los servicios se calcula aparte.</p>
+
+        <!-- ─── Detalle ─── -->
+        <ng-container *ngIf="activeTab === 'cuts'">
+          <div class="cuts-list" *ngIf="cuts.length; else noCuts">
+
+            <div *ngFor="let g of dayGroups; trackBy: trackByDay">
+
+              <!-- Encabezado del día (solo si hay más de un día) -->
+              <div class="day-head" *ngIf="isMultiDay">
+                <span class="day-title">
+                  <i class="bi bi-calendar3 me-1"></i>{{ g.day | date:'dd/MM/yyyy':'UTC' }}
+                </span>
+                <span class="day-meta">
+                  {{ g.count }} {{ g.count === 1 ? 'registro' : 'registros' }}
+                  <span class="day-comm" *ngIf="g.commission > 0">Ganaste ${{ g.commission | number:'1.2-2' }}</span>
+                </span>
+              </div>
+
+              <div class="cut-row py-2 px-2" *ngFor="let c of g.cuts; trackBy: trackBySale">
+
+                <!-- Fila principal -->
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                  <div class="min-w-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                      <span class="cut-number" title="Número de venta">#{{ c.saleNumber }}</span>
+                      <span class="cut-client text-truncate">{{ c.client || 'Sin cliente' }}</span>
+                      <span class="cut-time">{{ c.saleDate | date:'HH:mm':'UTC' }}</span>
+                      <span class="payment-method" title="Cómo pagó el cliente">
+                        <i class="bi me-1" [ngClass]="getPaymentIcon(c.paymentMethod)"></i>
+                        {{ c.paymentMethod }}
+                      </span>
+                    </div>
+
+                    <div class="cut-service-line mt-1">
+                      <span class="type-chip" [ngClass]="'type-' + c.itemType">{{ itemTypeLabel(c.itemType) }}</span>
+                      <span class="cut-service">{{ c.service }}</span>
+                      <span class="cut-qty" *ngIf="c.quantity > 1">× {{ c.quantity }}</span>
+                    </div>
+                  </div>
+
+                  <!-- Montos -->
+                  <div class="amounts text-end">
+                    <ng-container *ngIf="c.earnsCommission; else plainAmount">
+                      <div class="commission-label">Tu comisión</div>
+                      <div class="commission-amount">${{ c.commissionAmount | number:'1.2-2' }}</div>
+                      <div class="price-line">
+                        <span *ngIf="c.hadDiscount" class="cut-price-gross" title="Precio antes del descuento">${{ c.grossPrice | number:'1.2-2' }}</span>
+                        <span [ngClass]="c.hadDiscount ? 'cut-net' : 'cut-price'">
+                          Cliente pagó ${{ c.netPrice | number:'1.2-2' }}
+                        </span>
+                      </div>
+                    </ng-container>
+
+                    <ng-template #plainAmount>
+                      <div class="commission-label muted">Cliente pagó</div>
+                      <div class="plain-amount">${{ c.netPrice | number:'1.2-2' }}</div>
+                      <div class="price-line" *ngIf="c.hadDiscount">
+                        <span class="cut-price-gross" title="Precio antes del descuento">${{ c.grossPrice | number:'1.2-2' }}</span>
+                      </div>
+                    </ng-template>
+                  </div>
+                </div>
+
+                <!-- Fila secundaria: etiquetas -->
+                <div class="d-flex align-items-center flex-wrap gap-1 mt-1">
+
+                  <span class="rate-chip" *ngIf="c.earnsCommission" [ngClass]="'src-' + c.commissionSource"
+                    [title]="sourceLabel(c.commissionSource) + ': ' + c.commissionRate + '% de $' + (c.commissionBase | number:'1.2-2')">
+                    <i class="bi me-1" [ngClass]="sourceIcon(c.commissionSource)"></i>
+                    Ganas {{ c.commissionRate }}%
+                    <span class="rate-chip-src">{{ sourceLabel(c.commissionSource) }}</span>
+                  </span>
+
+                  <span class="rate-chip src-NOT_APPLICABLE" *ngIf="!c.earnsCommission"
+                    [title]="sourceLabel('NOT_APPLICABLE')">
+                    <i class="bi me-1" [ngClass]="sourceIcon('NOT_APPLICABLE')"></i>
+                    Comisión aparte
+                  </span>
+
+                  <span class="discount-tag" *ngIf="c.hadDiscount">
+                    <i class="bi bi-tag me-1"></i>
+                    Descuento: {{ c.discountInfo?.name }}
+                    ({{ c.discountInfo?.type === 'PERCENTAGE' ? c.discountInfo?.value + '%' : '$' + c.discountInfo?.value }})
+                    <strong class="text-danger ms-1">-${{ c.discountAmount | number:'1.2-2' }}</strong>
+                  </span>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- ─── Resumen ─── -->
+        <ng-container *ngIf="activeTab === 'services'">
+          <div class="service-list" *ngIf="byService.length; else noCuts">
+            <div class="service-row py-2 px-2" *ngFor="let s of byService">
+              <div class="d-flex justify-content-between align-items-end gap-2">
+                <div class="min-w-0">
+                  <span class="type-chip me-1" [ngClass]="'type-' + s.itemType">{{ itemTypeLabel(s.itemType) }}</span>
+                  <span class="service-name">{{ s.service }}</span>
+                  <span class="service-qty">{{ s.quantity }} {{ s.itemType === 'SERVICE' ? (s.quantity === 1 ? 'corte' : 'cortes') : (s.quantity === 1 ? 'vendido' : 'vendidos') }}</span>
+                </div>
+                <div class="text-end" *ngIf="s.earnsCommission; else noCommSummary">
+                  <div class="commission-label">Tu comisión</div>
+                  <div class="commission-amount">${{ s.commission | number:'1.2-2' }}</div>
+                </div>
+                <ng-template #noCommSummary>
+                  <div class="text-end">
+                    <div class="commission-label muted">Comisión aparte</div>
+                    <div class="plain-amount">${{ s.net | number:'1.2-2' }}</div>
+                  </div>
+                </ng-template>
+              </div>
+
+              <div class="service-bar mt-1" *ngIf="s.earnsCommission">
+                <span [style.width.%]="serviceBarWidth(s.commission)"></span>
+              </div>
+
+              <div class="service-figures mt-1">
+                <span>Precio ${{ s.gross | number:'1.2-2' }}</span>
+                <span *ngIf="s.discount > 0" class="text-danger">Descuentos -${{ s.discount | number:'1.2-2' }}</span>
+                <span>Cliente pagó ${{ s.net | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
         <ng-template #noCuts>
-          <span class="text-muted small px-1">No hay cortes registrados en este período.</span>
+          <div class="empty-state">
+            <i class="bi bi-scissors"></i>
+            <span>No hay servicios ni productos registrados en este período.</span>
+          </div>
         </ng-template>
 
       </div>
